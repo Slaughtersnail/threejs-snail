@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>A snail for three.js</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#ffe500;color:#14110a;font:600 15px/1.4 system-ui,sans-serif}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}p{position:fixed;left:20px;bottom:max(18px,env(safe-area-inset-bottom));margin:0;pointer-events:none}</style></head>
+<body><p>Tap the snail. Drag to look around.</p>
+<script type="module">
+import * as THREE from 'three'; import { Snail } from './src/Snail.js';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); document.body.prepend(r.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.05, 20); scene.background = new THREE.Color('#ffe500');
+const snail = window.__snail = new Snail({ crawl: 0.012 }); snail.position.x = -0.06; scene.add(snail);
+let yaw = -0.55, el = 0.24, tY = yaw, tE = el, moved = 0; const ray = new THREE.Raycaster();
+r.domElement.onpointerdown = (e) => { moved = 0; r.domElement.setPointerCapture(e.pointerId); };
+r.domElement.onpointermove = (e) => { if (!e.buttons) return; moved += Math.abs(e.movementX) + Math.abs(e.movementY); tY -= e.movementX * 0.008; tE = Math.min(1.35, Math.max(0.03, tE + e.movementY * 0.006)); };
+r.domElement.onpointerup = (e) => { if (moved > 6) return; ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); snail.material.side = THREE.DoubleSide; if (ray.intersectObject(snail).length) snail.scare(); snail.material.side = THREE.BackSide; };
+const size = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
+let last = performance.now(); r.setAnimationLoop((n) => { const dt = Math.max(0, (n - last) / 1000); last = n; snail.update(dt); if (snail.position.x > 0.6) snail.position.x = -0.6; yaw += (tY - yaw) * 0.12; el += (tE - el) * 0.12; const d = Math.max(1.75, 1.85 / cam.aspect); cam.position.set(Math.sin(yaw) * Math.cos(el) * d, 0.13 + Math.sin(el) * d, Math.cos(yaw) * Math.cos(el) * d); cam.lookAt(0, 0.13, 0); r.render(scene, cam); });
+</script></body></html>
